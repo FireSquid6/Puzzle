@@ -5,18 +5,24 @@ import eu.midnightdust.lib.util.MidnightColorUtil;
 import eu.midnightdust.lib.util.PlatformFunctions;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
+//? if >= 26.4 {
+/*import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.VanillaTextureProvider2d;
+*///?} else {
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.ReloadableTexture;
-import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
+//?}
+import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.puzzlemc.core.config.PuzzleConfig;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
+//? if < 26.4
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
+//? if < 26.4
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else if >= 26.2 {
 //import com.mojang.blaze3d.platform.BlendFactor;
@@ -42,11 +49,14 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 *///?}
 
-//? if >= 1.21.5 {
-
-import net.minecraft.client.renderer.texture.TextureContents;
+//? if >= 26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
+*///?} else if >= 1.21.5 {
 import net.puzzlemc.splashscreen.mixin.RenderPipelinesAccessor;
 //?}
+//? if >= 1.21.5
+import net.minecraft.client.renderer.texture.TextureContents;
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 //?} else if >= 26.1 {
@@ -85,8 +95,11 @@ public class PuzzleSplashScreen {
     public static Path BACKGROUND_TEXTURE = Paths.get(CONFIG_PATH + "/splash_background.png");
     private static Minecraft client = Minecraft.getInstance();
     private static boolean keepBackground = false;
-    //? if >= 1.21.5
+    //? if >= 26.4 {
+    /*public static GuiPipeline CUSTOM_LOGO_PIPELINE;
+    *///?} else if >= 1.21.5 {
     public static RenderPipeline CUSTOM_LOGO_PIPELINE;
+    //?}
     //? if = 1.21.5 || = 1.21.4
     /*public static RenderType CUSTOM_LOGO_LAYER;*/
 
@@ -129,6 +142,11 @@ public class PuzzleSplashScreen {
                 }
             }
 
+            //? if >= 26.4 {
+            /*ColorTargetState colorTarget = blendFunction == null
+                    ? ColorTargetState.DEFAULT : new ColorTargetState(blendFunction);
+            CUSTOM_LOGO_PIPELINE = GuiPipeline.of(new GuiRenderPipelineVariant("puzzle_mojang_logo", true, colorTarget));
+            *///?} else {
             var CUSTOM_LOGO_PIPELINE_BUILDER = RenderPipeline.builder(RenderPipelinesAccessor.getGUI_TEXTURED_SNIPPET())
                 .withLocation("pipeline/mojang_logo_puzzle")
             //? if >= 26.1 {
@@ -141,6 +159,7 @@ public class PuzzleSplashScreen {
             CUSTOM_LOGO_PIPELINE_BUILDER = blendFunction != null ? CUSTOM_LOGO_PIPELINE_BUILDER.withBlend(blendFunction) : CUSTOM_LOGO_PIPELINE_BUILDER.withoutBlend();
             *///?}
             CUSTOM_LOGO_PIPELINE = CUSTOM_LOGO_PIPELINE_BUILDER.build();
+            //?}
             //?}
 
             //? if = 1.21.5 {
@@ -188,8 +207,12 @@ public class PuzzleSplashScreen {
             client = Minecraft.getInstance();
             if (PuzzleConfig.resourcepackSplashScreen) {
                 PuzzleSplashScreen.resetColors();
+                //? if >= 26.4 {
+                /*client.getTextureManager().registerProvider(LOGO, new VanillaTextureProvider2d());
+                *///?} else {
                 client.getTextureManager()./*? if >= 1.21.4 {*/ registerAndLoad /*?} else {*//*register*//*?}*/(LOGO, new LogoTexture(LOGO));
                 client.getTextureManager()./*? if >= 1.21.4 {*/ registerAndLoad /*?} else {*//*register*//*?}*/(BACKGROUND, new LogoTexture(BACKGROUND));
+                //?}
 
                 manager.listResources("optifine", path -> path.getPath().contains("color.properties")).forEach((id, resource) -> {
                     try (InputStream stream = resource.open()) {
@@ -227,7 +250,11 @@ public class PuzzleSplashScreen {
                 manager.listResources("textures", path -> path.getPath().contains("mojangstudios.png")).forEach((id, resource) -> {
                     try (InputStream stream = resource.open()) {
                         Files.copy(stream, LOGO_TEXTURE, StandardCopyOption.REPLACE_EXISTING);
+                        //? if >= 26.4 {
+                        /*client.getTextureManager().registerProvider(LOGO, new CachedSplashTexture(LOGO_TEXTURE));
+                        *///?} else {
                         client.getTextureManager()./*? if >= 1.21.4 {*/ registerAndLoad /*?} else {*//*register*//*?}*/(LOGO, new DynamicLogoTexture());
+                        //?}
                         if (logoCount.get() > 0) PuzzleConfig.hasCustomSplashScreen = true;
                         logoCount.getAndIncrement();
                     } catch (Exception e) {
@@ -237,8 +264,12 @@ public class PuzzleSplashScreen {
                 manager.listResources(MOD_ID, path -> path.getPath().contains("splash_background.png")).forEach((id, resource) -> {
                     try (InputStream stream = resource.open()) {
                         Files.copy(stream, BACKGROUND_TEXTURE, StandardCopyOption.REPLACE_EXISTING);
+                        //? if >= 26.4 {
+                        /*client.getTextureManager().registerProvider(BACKGROUND, new CachedSplashTexture(BACKGROUND_TEXTURE));
+                        *///?} else {
                         InputStream input = new FileInputStream(String.valueOf(PuzzleSplashScreen.BACKGROUND_TEXTURE));
                         client.getTextureManager().register(BACKGROUND, new DynamicTexture(/*? if >= 1.21.5 {*/ () -> "splash_screen_background", /*?}*/ NativeImage.read(input)));
+                        //?}
                         keepBackground = true;
                         PuzzleConfig.hasCustomSplashScreen = true;
                     } catch (Exception e) {
@@ -246,6 +277,8 @@ public class PuzzleSplashScreen {
                     }
                 });
                 if (!keepBackground) {
+                    //? if >= 26.4
+                    /*client.getTextureManager().release(BACKGROUND);*/
                     try {
                         Files.delete(BACKGROUND_TEXTURE);
                     } catch (Exception ignored) {}
@@ -269,6 +302,29 @@ public class PuzzleSplashScreen {
     }
 
 
+    //? if >= 26.4 {
+    /*public static final class CachedSplashTexture extends TextureProvider2d {
+        private final Path file;
+
+        public CachedSplashTexture(Path file) {
+            this.file = file;
+        }
+
+        @Override
+        public TextureContents prepareState(ResourceManager manager, Identifier id) throws IOException {
+            boolean logo = LOGO.equals(id);
+            try (InputStream input = Files.newInputStream(file)) {
+                TextureMetadataSection metadata = logo
+                        ? new TextureMetadataSection(true, true, MipmapStrategy.AUTO, 0) : null;
+                return new TextureContents(NativeImage.read(input), metadata);
+            } catch (IOException ex) {
+                if (!logo) throw ex;
+                LOGGER.warn("Could not load cached splash logo; using the vanilla texture", ex);
+                return new VanillaTextureProvider2d().prepareState(manager, id);
+            }
+        }
+    }
+    *///?} else {
     public static class LogoTexture extends ReloadableTexture {
         public LogoTexture(Identifier logo) {
             super(logo);
@@ -309,4 +365,5 @@ public class PuzzleSplashScreen {
             }
         }
     }
+    //?}
 }

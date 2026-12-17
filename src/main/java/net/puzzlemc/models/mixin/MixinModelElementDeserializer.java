@@ -17,7 +17,9 @@ import net.minecraft.core.Direction;
 import net.puzzlemc.models.MultiAxisRotation;
 *///?}
 
-//? if >= 26.1 {
+//? if >= 26.4 {
+/*@Mixin(targets = "net.minecraft.client.resources.model.cuboid.CuboidModelElement$Deserializer")
+*///?} else if >= 26.1 {
 import net.minecraft.client.resources.model.cuboid.CuboidModelElement;
 
 @Mixin(CuboidModelElement.Deserializer.class)

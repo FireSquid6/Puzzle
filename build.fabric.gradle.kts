@@ -53,7 +53,8 @@ dependencies {
     loomx.applyMojangMappings()
 
     // MidnightLib
-    val midnightlib = "eu.midnightdust:midnightlib:${property("deps.midnightlib")}+${sc.current.version}-fabric"
+    val midnightlibMinecraft = sc.properties.getOrNull<String>("deps.midnightlib_minecraft") ?: sc.current.version
+    val midnightlib = "eu.midnightdust:midnightlib:${property("deps.midnightlib")}+$midnightlibMinecraft-fabric"
     modImplementation(midnightlib) {
         exclude(group = "net.fabricmc.fabric-api")
         exclude(group = "com.terraformersmc")
@@ -67,12 +68,13 @@ dependencies {
 }
 
 val accesswidener = when {
+    sc.current.parsed >= "26.4" -> null
     stonecutter.eval(sc.current.version, ">=26.1") -> "puzzle-models-26.1.accesswidener"
     else -> "puzzle-models.accesswidener"
 }
 loom {
     fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
-    accessWidenerPath = rootProject.file("src/main/resources/$accesswidener")
+    if (accesswidener != null) accessWidenerPath = rootProject.file("src/main/resources/$accesswidener")
 
 
     decompilerOptions.named("vineflower") {
@@ -93,12 +95,16 @@ java {
     sourceCompatibility = requiredJava
 
     toolchain {
-        vendor = JvmVendorSpec.ADOPTIUM
+        if (sc.current.parsed < "26.4") vendor = JvmVendorSpec.ADOPTIUM
         languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
     }
 }
 
 tasks {
+    jar {
+        from(rootProject.file("LICENSE")) { rename { "LICENSE_Puzzle" } }
+    }
+
     processResources {
         fun MutableMap<String, String>.register(key: String, property: String) {
             val value: String = sc.properties[property]
@@ -111,13 +117,17 @@ tasks {
             register("name", "mod.name")
             register("version", "mod.version")
             register("minecraft", "mod.fabric_mc_range")
-            set("aw_file", accesswidener)
         }
 
         filesMatching("fabric.mod.json") { expand(props) }
 
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
+        if (sc.current.parsed >= "26.4") {
+            filesMatching("puzzle-splashscreen.mixins.json") {
+                filter { line -> line.takeUnless { it.trim() == "\"RenderPipelinesAccessor\"," } }
+            }
+        }
 
         exclude("META-INF/neoforge.mods.toml", "midnightlib.png")
     }
